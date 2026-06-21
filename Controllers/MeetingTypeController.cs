@@ -86,7 +86,7 @@ namespace MOM.Controllers
             }
         }
         #endregion
-
+        
         #region Save
         [HttpPost]
         public IActionResult Save(MeetingTypeModel model)

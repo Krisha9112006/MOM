@@ -3,7 +3,7 @@
     <h1>Staff List</h1>
     <nav>
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a asp-controller="Staff" asp-action="StaffList">Home</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
             <li class="breadcrumb-item active">Staff List</li>
         </ol>
     </nav>
@@ -33,7 +33,7 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="card-title mb-0"><i class="bi-person-vcard me-2"></i>Staff List</h5>
-
+                        <div class="d-flex gap-2 justify-content-end">
                         <a asp-action="StaffAddEdit" asp-controller="Staff"
                            class="btn btn-primary">
                             <i class="bi bi-plus-lg"></i> Add Staff
@@ -42,6 +42,7 @@
                         <a asp-controller="Staff" asp-action="ExportToExcel" class="btn btn-success">
                             Export Staff Data to Excel
                         </a>
+                        </div>
                     </div>
                     <form method="post" asp-action="StaffList" asp-controller="Staff" class="mb-3">
                         <div class="row g-2 align-items-end">

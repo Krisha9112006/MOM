@@ -8,6 +8,13 @@ namespace MOM.Controllers
 {
     public class DepartmentController : Controller
     {
+        private readonly IWebHostEnvironment _env;
+
+        public DepartmentController(IWebHostEnvironment env)
+        {
+            _env = env;
+        }
+
         #region Department List
         public ActionResult<List<DepartmentModel>> Index()
         {
@@ -29,7 +36,7 @@ namespace MOM.Controllers
                 DepartmentModel d = new DepartmentModel();
                 d.DepartmentID = Convert.ToInt32(reader["DepartmentID"]);
                 d.DepartmentName = reader["DepartmentName"].ToString();
-
+                d.DepartmentLogo = reader["DepartmentLogo"].ToString();
                 list.Add(d);
             }
 
@@ -76,6 +83,7 @@ namespace MOM.Controllers
             {
                 department.DepartmentID = Convert.ToInt32(reader["DepartmentID"]);
                 department.DepartmentName = reader["DepartmentName"].ToString();
+                department.DepartmentLogo = reader["DepartmentLogo"].ToString();
             }
 
             reader.Close();
@@ -86,71 +94,88 @@ namespace MOM.Controllers
         #endregion
 
         #region Save
-
         [HttpPost]
         public IActionResult Save(DepartmentModel model)
         {
             ModelState.Remove("DepartmentName");
+            ModelState.Remove("DepartmentLogo");
             if (string.IsNullOrEmpty(model.DepartmentName))
             {
                 ModelState.AddModelError("DepartmentName", "Department name can not be null or empty.");
             }
-
             try
             {
-                model.Created = DateTime.UtcNow;
-                model.Modified = DateTime.UtcNow;
                 if (!ModelState.IsValid)
                 {
                     return View("DepartmentAddEdit", model);
                 }
 
                 SqlConnection con = new SqlConnection("Server=DESKTOP-HUDL387\\SQLEXPRESS;Database=DOTNET;Trusted_Connection=True;TrustServerCertificate=True;");
-
-                SqlCommand cmd = new SqlCommand();
+                SqlCommand cmd = new SqlCommand(); 
                 cmd.Connection = con;
-                if (model.DepartmentID==0)
+
+                if (model.DepartmentID == 0)
                 {
                     cmd.CommandText = "PR_MOM_Department_INSERT";
-                    cmd.Parameters.AddWithValue("DepartmentName", model.DepartmentName);
-                    //cmd.Parameters.AddWithValue("@Created", DateTime.Now);
-                    //cmd.Parameters.AddWithValue("@Modified", DateTime.Now);
+
+                    TempData["Success"] = "Department added successfully";
                 }
                 else
                 {
                     cmd.CommandText = "PR_MOM_Department_UPDATEBYPK";
-                    cmd.Parameters.AddWithValue("DepartmentID", model.DepartmentID);
-                    cmd.Parameters.AddWithValue("DepartmentName", model.DepartmentName);
-                  
-                    //cmd.Parameters.AddWithValue("@Modified", DateTime.Now);
+                    cmd.Parameters.AddWithValue("@DepartmentID", model.DepartmentID);
+                    TempData["Success"] = "Department updated successfully";
                 }
-               
+
                 cmd.CommandType = CommandType.StoredProcedure;
 
-               
+                string filePath = model.DepartmentLogo;
+
+                if (model.LogoFile != null)
+                {
+                    string folder = Path.Combine(_env.WebRootPath, "uploads");
+
+                    if (!Directory.Exists(folder))
+                        Directory.CreateDirectory(folder);
+
+                    string fileName = Guid.NewGuid() + Path.GetExtension(model.LogoFile.FileName);
+
+                    string fullPath = Path.Combine(folder, fileName);
+
+                    using (var stream = new FileStream(fullPath, FileMode.Create))
+                    {
+                        model.LogoFile.CopyTo(stream);
+                    }
+
+                    filePath = "/uploads/" + fileName;
+                }
+
+                else if (model.DepartmentID == 0)
+                {
+                    // only for NEW record
+                    filePath = "/uploads/default.png";
+                }
+
+                cmd.Parameters.AddWithValue("@DepartmentName", model.DepartmentName);
+                cmd.Parameters.AddWithValue("@DepartmentLogo", filePath);
+
+
+                if (model.DepartmentID == 0) // INSERT ONLY
+                {
+                    cmd.Parameters.AddWithValue("@Created", DateTime.Now);  // ✅ correct place
+                }
+
+                cmd.Parameters.AddWithValue("@Modified", DateTime.Now);
 
                 con.Open();
                 int noOfRows = cmd.ExecuteNonQuery();
-                //con.Close();
-
-                if (noOfRows > 0)
-                {
-                    if (model.DepartmentID == 0)
-                        TempData["Success"] = "Record Inserted Successfully.";
-                    else
-                        TempData["Success"] = "Record Updated Successfully.";
-                }
-                con.Close() ;
-              
+                con.Close();
                 return RedirectToAction("Index");
-
             }
-
             catch (Exception ex)
             {
                 TempData["Error"] = ex.Message;
                 return RedirectToAction("Index");
-
             }
         }
         #endregion
@@ -228,7 +253,7 @@ namespace MOM.Controllers
                 DepartmentModel d = new DepartmentModel();
                 d.DepartmentID = Convert.ToInt32(reader["DepartmentID"]);
                 d.DepartmentName = reader["DepartmentName"].ToString();
-
+                d.DepartmentLogo = reader["DepartmentLogo"].ToString();
                 list.Add(d);
             }
 
